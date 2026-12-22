@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.apk binary
+*.exe binary
+*.ico binary
+peer/mqtt.min.js -diff -text

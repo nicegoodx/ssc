@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline'; connect-src wss://broker.emqx.io:8084">
+<title>随手传</title>
+<style>
+:root{--ink:#112f33;--teal:#006e63;--mint:#e8f7f1;--gray:#536d6f;font:16px/1.55 Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;padding:24px 20px 36px;max-width:550px}
+header,h1,.row,.file,button,#status{display:flex;align-items:center}
+header,.row,.file{justify-content:space-between}
+header{margin-bottom:25px}
+h1,h2,p{margin:0}
+h1{font-size:23px;gap:10px}
+h2{font-size:20px;line-height:1.45}
+p,#status,footer,small{color:var(--gray);font-size:14px;line-height:1.65}
+#status{gap:7px;font-size:13px}
+#status:before{content:"";width:8px;height:8px;background:#fc8246;border-radius:50%}
+#status.online:before{background:var(--teal)}
+section{padding:22px 20px;background:var(--mint);border-radius:19px}
+section p{margin:8px 0 18px}
+button{border:0;border-radius:12px;min-height:48px;justify-content:center;background:var(--teal);color:white;font-family:inherit;font-weight:600;font-size:16px;gap:9px;width:100%;cursor:pointer}
+button:active{opacity:.76}
+button:disabled{opacity:.55}
+.alt{background:transparent;color:var(--teal);font-size:15px}
+section .alt{margin:5px 0 -9px}
+#msg{overflow-wrap:anywhere;line-height:1.7;color:var(--ink);margin:15px 1px}
+#more{font-size:17px;margin:24px 0 9px}
+#files{list-style:none;padding:0;margin:8px 0 0}
+.file{gap:15px;border-top:1px solid #d8e7e3;padding:14px 0}
+.file div{overflow-wrap:anywhere}
+.file button{width:auto;flex-shrink:0;min-height:43px;background:var(--mint);color:var(--teal);font-size:14px;padding:0 18px}
+small{display:block}
+progress{width:100%;height:9px;accent-color:var(--teal)}
+footer{font-size:12px;margin-top:26px;text-align:center}
+.help{padding:0 3px}
+#answer{margin-top:15px}
+#new{margin-top:12px}
+#send h2{margin-bottom:14px}
+</style>
+<header>
+<h1><svg width="36" height="36" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#006e63"/><path fill="#fff" d="M13 19H37V10L53 24L37 37V28H13Z"/><path fill="#ff985e" d="M51 45H27V54L11 40L27 27V36H51Z"/></svg>随手传</h1>
+<span id="status">未连接</span></header>
+<section id="pair">
+<div class="row"><h2>跨网直传</h2><svg width="75" height="48" viewBox="0 0 75 48" fill="none" stroke="#006e63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="38" y="5" width="35" height="26" rx="3" fill="white"/><path d="M39 25h33M56 31v6M48 37h16"/><rect x="2" y="12" width="19" height="33" rx="3" fill="white"/><path d="M10 40h4M11 24Q25 -5 49 14" stroke-dasharray="2 4"/><path fill="#fc8246" stroke="none" d="M25 3l15 2-3 18-15-3z"/></svg></div>
+<p>在电脑上选择「跨网直传」，扫描窗口里的二维码，或粘贴电脑发来的邀请。</p>
+<button onclick="Phone.scan()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M3 8V3h5M16 3h5v5M3 16v5h5M16 21h5v-5M3 12h18"/></svg>扫描电脑二维码</button>
+<button class="alt" onclick="Phone.paste()">粘贴邀请</button>
+</section>
+<p id="msg" role="status"></p>
+<button hidden id="answer" onclick="Phone.copy(answerCode)">复制回码</button>
+<div id="transfer" hidden>
+<section id="send"><h2>发到电脑</h2>
+<button id="pick" onclick="$('picker').click()">＋ 选择文件发送</button>
+<input type="file" id="picker" multiple hidden>
+<progress hidden id="bar" max="100"></progress></section>
+<h2 id="more">从电脑下载</h2><p id="empty">把文件拖入电脑窗口，这里就会显示下载按钮。</p>
+<ul id="files"></ul></div>
+<div id="help" class="help"><h2 id="moreHelp" style="font-size:17px;margin:24px 0 9px">用 Wi-Fi Direct 传文件</h2>
+<p>在笔记本上选「Wi-Fi Direct」。用手机系统相机扫第一个码连接 Wi-Fi，再扫第二个码，用浏览器打开传输页面。</p></div>
+<button class="alt" id="new" hidden onclick="location.reload()">断开并重新配对</button>
+<footer id="foot">使用 Cloudflare STUN 探测地址。自动配对时通过 EMQX 交换加密回码，文件仅在两端之间传输。</footer>
+<script src="mqtt.min.js"></script>
+<script src="peer.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let answerCode='',queue=[],busy=false;
+function start(code){
+  if ($('pair').hidden) return;
+  $('pair').hidden=$('help').hidden=true;
+  $('new').hidden=false;
+  join(code);
+}
+function showAnswer(code,auto){
+  answerCode=code;
+  $('status').textContent='等待配对';
+  $('msg').textContent=auto?'正在自动配对。如果连接较慢，可复制回码，在电脑上粘贴。':'请复制回码，用自己的聊天工具传到电脑，然后在电脑上点「粘贴手机回码」。';
+  $('answer').hidden=false;
+}
+function phoneStatus(text,state){
+  $('msg').textContent=text;
+  if(state==='open'){
+    $('answer').hidden=true;
+    $('transfer').hidden=false;
+    $('status').className='online';
+    $('status').textContent='已直连';
+    $('msg').textContent='已连接电脑，传输时请保持页面打开。';
+    $('foot').textContent='WebRTC 加密直传 · 文件保存到下载/随手传';
+  }
+  if(state==='failed'){
+    $('answer').hidden=$('transfer').hidden=true;
+    $('status').className='';
+    $('status').textContent='未连接';
+    $('new').textContent='重新配对';
+  }
+}
+function lock(value){
+  busy=value;
+  document.querySelectorAll('#transfer button').forEach(b=>b.disabled=value);
+  $('bar').hidden=!value;
+}
+function phoneProgress(name,p){
+  $('bar').value=p;
+  $('msg').textContent=name+' · '+p+'%';
+}
+function renderList(files){
+  $('empty').hidden=files.length>0;
+  $('files').textContent='';
+  for(const file of files){
+    const row=document.createElement('li');
+    row.className='file';
+    row.innerHTML='<div><span></span><small></small></div><button>下载</button>';
+    row.querySelector('span').textContent=file.name;
+    row.querySelector('small').textContent=file.size>=1048576?(file.size/1048576).toFixed(1)+' MB':file.size>=1024?(file.size/1024).toFixed(1)+' KB':file.size+' B';
+    const b=row.querySelector('button');
+    b.disabled=busy;
+    b.onclick=()=>{lock(true);requested=file;phoneProgress(file.name,0);send('get',{id:file.id});};
+    $('files').appendChild(row);
+  }
+}
+function next(){
+  const file=queue.shift();
+  lock(true);
+  phoneProgress(file.name,0);
+  transmit({name:file.name,size:file.size},file).catch(fail);
+}
+function finish(info){
+  lock(false);
+  $('msg').textContent=info;
+  if(queue.length) next();
+}
+$('picker').onchange=e=>{
+  if(busy)return;
+  queue=Array.from(e.target.files);
+  e.target.value='';
+  if(queue.length)next();
+};
+</script>
+</html>

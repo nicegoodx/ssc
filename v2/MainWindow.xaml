@@ -1,0 +1,142 @@
+<Window x:Class="Nearby.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="随手传 2" Width="884" Height="686"
+   MinWidth="796" MinHeight="660" WindowStartupLocation="CenterScreen" Background="White"
+   FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#112F33" UseLayoutRounding="True"
+   TextOptions.TextFormattingMode="Display" AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Teal" Color="#006E63"/>
+    <SolidColorBrush x:Key="Slate" Color="#536D6F"/>
+    <Style TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="Foreground" Value="{StaticResource Teal}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}" x:Name="Face">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Face" Property="Opacity" Value=".75"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Face" Property="Opacity" Value=".55"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="30,22,30,18" Background="White">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Grid x:Name="Engine" Width="1" Height="1" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+    <DockPanel>
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+        <Ellipse x:Name="Dot" Fill="#FC8246" Width="9" Height="9" Margin="0,0,8,0"/>
+        <TextBlock x:Name="Status" Foreground="{StaticResource Slate}" Text="正在准备连接"/>
+      </StackPanel>
+      <Viewbox Width="38" Height="38" Margin="0,0,11,0">
+        <Canvas Width="64" Height="64">
+          <Rectangle Width="64" Height="64" RadiusX="16" RadiusY="16" Fill="{StaticResource Teal}"/>
+          <Path Fill="White" Data="M13 19H37V10L53 24L37 37V28H13Z"/>
+          <Path Fill="#FF985E" Data="M51 45H27V54L11 40L27 27V36H51Z"/>
+        </Canvas>
+      </Viewbox>
+      <TextBlock FontSize="24" FontWeight="Bold" Text="随手传" VerticalAlignment="Center" Margin="0,0,25,0"/>
+      <StackPanel Orientation="Horizontal" x:Name="Modes">
+        <Button x:Name="Lan" Content="局域网" Click="Switch" Margin="0,0,5,0"/>
+        <Button x:Name="Cross" Content="跨网直传" Click="Switch" Margin="0,0,5,0"/>
+        <Button x:Name="Wifi" Content="Wi-Fi Direct" Click="Switch"/>
+      </StackPanel>
+    </DockPanel>
+    <Grid Grid.Row="1" Margin="0,24,0,18">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="342"/><ColumnDefinition Width="22"/><ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+      <Border Background="#E8F7F1" CornerRadius="18">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+          <TextBlock x:Name="Heading" Text="手机扫码连接" FontWeight="Bold" FontSize="19" HorizontalAlignment="Center"/>
+          <TextBlock x:Name="Hint" Text="手机和电脑需在同一局域网" FontSize="13" TextAlignment="Center" Width="307" TextWrapping="Wrap" Foreground="{StaticResource Slate}" HorizontalAlignment="Center" Margin="0,5,0,10"/>
+          <Border x:Name="QrFrame" Background="White" CornerRadius="13" Width="264" Height="264">
+            <Image x:Name="Qr" RenderOptions.BitmapScalingMode="NearestNeighbor" Width="258" Height="258"/>
+          </Border>
+          <StackPanel x:Name="NetworkInfo" Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Center">
+            <TextBlock x:Name="Address" VerticalAlignment="Center" FontFamily="Consolas" FontSize="14" Foreground="{StaticResource Slate}"/>
+            <Button Content="连不上？" Click="ShowHelp" Padding="12,6,0,6" FontSize="13"/>
+          </StackPanel>
+          <Button x:Name="WifiStep" Content="已连上，显示传文件码" Click="ToggleWifi" Background="White" HorizontalAlignment="Center" Margin="0,7,0,0" Visibility="Collapsed"/>
+          <StackPanel x:Name="PeerControls" Visibility="Collapsed" HorizontalAlignment="Center">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,9,0,6">
+              <Button x:Name="Paste" Content="粘贴手机回码" Click="PasteAnswer" Background="{StaticResource Teal}" Foreground="White" Padding="13,7"/>
+              <Button x:Name="Copy" Content="复制邀请" Click="CopyInvite" Padding="11,7"/>
+              <Button x:Name="Retry" Content="重新配对" Click="Switch" Padding="9,7"/>
+            </StackPanel>
+            <CheckBox x:Name="AutoPair" Content="自动配对 · 通过 EMQX 交换加密回码" Click="Switch" FontSize="13" HorizontalAlignment="Center" VerticalContentAlignment="Center" Foreground="{StaticResource Slate}"/>
+          </StackPanel>
+          <Button x:Name="Restart" Content="重试" Click="Switch" Background="White" HorizontalAlignment="Center" Margin="0,10,0,0" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+      <Grid Grid.Column="2">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,4,0,16">
+          <Button DockPanel.Dock="Right" Content="＋  选择文件" Padding="17,10" Foreground="White" Background="{StaticResource Teal}" Click="Choose"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="发到手机" FontSize="20" FontWeight="Bold"/>
+            <TextBlock Text="添加后，在手机上点下载" FontSize="13" Margin="0,4,0,0" Foreground="{StaticResource Slate}"/>
+          </StackPanel>
+        </DockPanel>
+        <Grid Grid.Row="1">
+          <Rectangle RadiusX="14" RadiusY="14" Stroke="#9CCDC0" StrokeThickness="1.3" StrokeDashArray="5 4" Fill="#FAFDFC"/>
+          <StackPanel x:Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+            <Canvas Height="72" Width="112" Margin="0,0,0,16">
+              <Path Fill="#006E63" Data="M9 14 Q9 8 15 8 H42 L52 18 H96 Q102 18 102 24 V63 H9Z"/>
+              <Path Fill="#B2E7D7" Data="M20 14 L72 0 L85 52 L32 65Z"/>
+              <Path Fill="#FC8246" Data="M51 4 L92 10 L85 55 L44 49Z"/>
+              <Path Fill="#FFFFFF" Data="M29 13 L74 18 L68 60 L23 55Z"/>
+              <Path Fill="#008779" Data="M1 34 Q0 29 6 29 H106 Q112 29 111 35 L104 64 Q103 70 97 70 H15 Q9 70 8 64Z"/>
+              <Path Stroke="White" StrokeThickness="3" StrokeLineJoin="Round" Data="M47 48 L56 39 L65 48 M56 39 V60"/>
+            </Canvas>
+            <TextBlock HorizontalAlignment="Center" Text="把文件拖到这里" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock HorizontalAlignment="Center" Text="支持一次添加多个文件" Margin="0,6,0,0" Foreground="{StaticResource Slate}" FontSize="13"/>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="9">
+            <ItemsControl x:Name="FileList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="7,4">
+                    <Button Content="移除" DockPanel.Dock="Right" Click="Remove" Padding="9,10" ToolTip="停止共享，原文件保留"/>
+                    <Path Margin="2,0,15,0" VerticalAlignment="Center" Stroke="{StaticResource Teal}" StrokeThickness="1.6" StrokeLineJoin="Round" Data="M1 1 H14 L21 8 V27 H1Z M14 1 V8 H21 M6 14 H16 M6 19 H13"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding File.Name}" ToolTip="{Binding File.Name}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding Size}" Foreground="{StaticResource Slate}" FontFamily="Consolas" FontSize="13" Margin="0,3,0,0"/>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+        <TextBlock Text="仅共享上方文件，移除后手机将无法再下载。" Foreground="{StaticResource Slate}" FontSize="13" Grid.Row="2" Margin="0,12,0,0"/>
+      </Grid>
+    </Grid>
+    <Border Grid.Row="2" CornerRadius="13" BorderBrush="#D8E7E3" BorderThickness="1" Padding="18,12">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="打开接收文件夹" Background="#E8F7F1" VerticalAlignment="Center" Click="OpenFolder" Margin="12,0,0,0"/>
+        <Path VerticalAlignment="Center" Margin="0,0,15,0" Stroke="{StaticResource Teal}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M12 1 V17 M5 10 L12 17 L19 10 M1 17 V23 H23 V17"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="ReceivedTitle" Text="手机发来的文件" FontWeight="Bold" FontSize="15"/>
+          <TextBlock x:Name="LastFile" TextTrimming="CharacterEllipsis" FontSize="13" Margin="0,4,0,0" Foreground="{StaticResource Slate}"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <TextBlock Grid.Row="3" x:Name="Note" Text="仅在可信网络使用，传输未加密。请勿分享二维码，关闭窗口即可停止互传。" FontSize="12" Foreground="{StaticResource Slate}" Margin="0,15,0,0" HorizontalAlignment="Center"/>
+  </Grid>
+</Window>

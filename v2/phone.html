@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>随手传</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#112f33;--muted:#536d6f;--teal:#006e63;--mint:#e8f7f1;--line:#d8e7e3;--orange:#fc8246;color:var(--ink);font:16px/1.5 Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 20px 36px;max-width:550px}
+header,.row,#status,.file,.action,section a{display:flex;align-items:center}
+header,.row{justify-content:space-between}
+header{margin:0 2px 26px}
+h1,h2,p{margin:0}
+h1{display:flex;align-items:center;gap:10px;font:700 23px/1.1 "DengXian","Noto Sans SC",sans-serif;letter-spacing:.03em}
+h2{font-size:20px}
+p,#status,footer,small{color:var(--muted);font-size:14px}
+#status{gap:7px;font-size:13px}
+#status:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange)}
+#status.online:before{background:var(--teal)}
+#send{padding:20px 20px 19px;background:var(--mint);border-radius:19px}
+#send p{margin-top:4px;font-size:13px}
+.devices{width:34%;max-width:132px;height:auto}
+.action{border:none;color:white;background:var(--teal);font:inherit;font-weight:600;gap:9px;justify-content:center;width:100%;border-radius:12px;min-height:52px;margin-top:16px;cursor:pointer;transition:transform .15s}
+.action:disabled{opacity:.62;cursor:default}
+.action:enabled:active,section a:active{transform:scale(.97)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+ul{list-style:none;margin:0;padding:0}
+.file{gap:13px;border-bottom:1px solid var(--line);padding:16px 0}
+.file:last-child{border:0}
+.info{min-width:0;flex:1}
+b{font-size:15px;font-weight:500;display:block;overflow-wrap:anywhere;line-height:1.4}
+small{display:block;font-size:13px;margin-top:3px}
+#queue:empty{display:none}
+#queue{margin-top:7px}
+#queue .file{padding:11px 0}
+#queue .file:last-child{padding-bottom:0}
+#queue b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.failed small,#error{color:#a2361b}
+progress{accent-color:var(--teal);width:100%;height:7px;display:block;margin-top:6px}
+#receive{margin:30px 2px 0}
+#receive .row{padding-bottom:12px;border-bottom:1px solid var(--line)}
+#count{font-size:13px;color:var(--muted)}
+#empty,#error{margin:19px 0;line-height:1.75}
+.kind{height:48px;width:39px;flex-shrink:0;display:grid;place-items:center;background:var(--mint);color:var(--teal);font:bold 11px Consolas,monospace;border-radius:7px;clip-path:polygon(0 0,73% 0,100% 21%,100% 100%,0 100%)}
+section a{min-height:44px;padding:0 13px;text-decoration:none;background:var(--mint);color:var(--teal);font-size:14px;font-weight:600;gap:4px;border-radius:11px;flex-shrink:0}
+#incoming small{font:13px Consolas,monospace}
+footer{font-size:12px;margin-top:30px;text-align:center;line-height:1.8}
+@media(max-width:355px){body{padding:19px 14px}#send{padding:16px}.file{gap:9px}.devices{width:27%}section a{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header>
+  <h1><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+    <rect rx="16" width="64" height="64" fill="#006e63"/>
+    <path fill="white" d="M13 19H37V10L53 24L37 37V28H13Z"/>
+    <path fill="#ff985e" d="M51 45H27V54L11 40L27 27V36H51Z"/>
+  </svg>随手传</h1>
+  <span id="status" role="status">正在连接</span>
+</header>
+<main>
+  <section id="send">
+    <div class="row">
+      <div><h2>发到电脑</h2><p>可一次选择多个文件</p></div>
+      <svg class="devices" viewBox="0 0 134 82" fill="none" aria-hidden="true">
+        <g stroke="#006e63" stroke-width="2.6" stroke-linejoin="round">
+          <path d="M94 53h13l3 14H90zM82 67h36" fill="#86d6c2" stroke-linecap="round"/>
+          <rect x="69" y="15" width="62" height="42" rx="5" fill="#fff"/>
+          <path d="M69 48h62"/>
+          <g transform="rotate(-8 22 48)"><rect x="6" y="22" width="32" height="55" rx="6" fill="#fff"/><path d="M17 70h10M16 27h12" stroke-linecap="round"/></g>
+        </g>
+        <path d="M23 43Q43 -8 85 24" stroke="#006e63" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round"/>
+        <g transform="rotate(16 63 19)"><path d="M46 5h23l9 9v24H46z" fill="#fc8246"/><path fill="#ffccaa" d="M69 5v10h9Z"/><path d="M54 21h15M54 27h10" stroke="white" stroke-width="2.4" stroke-linecap="round"/></g>
+      </svg>
+    </div>
+    <button id="pick" class="action" disabled><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg><span>选择文件发送</span></button>
+    <input id="picker" type="file" multiple hidden>
+    <ul id="queue" aria-live="polite"></ul>
+  </section>
+  <p id="error" role="alert" hidden></p>
+  <section id="receive">
+    <div class="row"><h2>从电脑下载</h2><span id="count"></span></div>
+    <p id="empty" hidden>把文件拖进电脑上的“随手传”窗口，这里就会出现下载按钮。</p>
+    <ul id="incoming"></ul>
+  </section>
+</main>
+<footer>传输时请保持页面打开，完成后可关闭电脑窗口。<br>仅在可信局域网使用，传输未加密。</footer>
+<template id="item"><li class="file">
+  <span class="kind"></span><div class="info"><b></b><small></small></div>
+  <a><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 9l6 6 6-6M3 16v5h18v-5"/></svg>下载</a>
+</li></template>
+<script>
+const $ = id => document.getElementById(id);
+const auth = 'Bearer ' + location.hash.slice(1);
+let connected = false, sending = false, lastList = '', checking = false;
+function update(message) {
+  connected = !message;
+  $('status').textContent = connected ? '已连接电脑' : '未连接';
+  $('status').classList.toggle('online', connected);
+  $('error').textContent = message || '';
+  $('error').hidden = connected;
+  $('receive').hidden = !connected;
+  $('pick').disabled = sending || !connected;
+}
+function render(files) {
+  $('count').textContent = files.length + ' 个文件';
+  $('empty').hidden = files.length > 0;
+  $('incoming').textContent = '';
+  for (const f of files) {
+    const item = $('item').content.firstElementChild.cloneNode(true);
+    const ext = f.name.match(/\.([a-z0-9]{1,5})$/i);
+    item.querySelector('.kind').textContent = ext ? ext[1].toUpperCase() : 'FILE';
+    item.querySelector('b').textContent = f.name;
+    item.querySelector('small').textContent = f.size;
+    const a = item.querySelector('a');
+    a.href = '/download/' + f.id;
+    a.download = f.name;
+    a.setAttribute('aria-label','下载 ' + f.name);
+    $('incoming').appendChild(item);
+  }
+}
+async function refresh() {
+  if (checking || document.hidden) return;
+  checking = true;
+  const control = new AbortController();
+  const timer = setTimeout(() => control.abort(), 6000);
+  try {
+    const response = await fetch('/api/files', {headers:{Authorization:auth},signal:control.signal});
+    if (response.status === 401) return update('二维码已失效或链接不完整，请重新扫描电脑上的二维码。');
+    if (!response.ok) throw Error();
+    const list = await response.text();
+    if (list !== lastList) {
+      render(JSON.parse(list));
+      lastList = list;
+    }
+    update();
+  } catch {
+    update('连接中断，正在重试。请检查网络和电脑窗口，若已重启程序，请重新扫码。');
+  } finally {
+    clearTimeout(timer);
+    checking = false;
+  }
+}
+function upload(file, row) {
+  const status = row.querySelector('small');
+  const bar = document.createElement('progress');
+  bar.max = 100;
+  status.after(bar);
+  return new Promise(done => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST','/api/upload');
+    xhr.setRequestHeader('Authorization', auth);
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+    xhr.responseType = 'json';
+    status.textContent = '正在发送…';
+    xhr.upload.onprogress = event => {
+      if (!event.total) return;
+      bar.value = Math.floor(event.loaded / event.total * 100);
+      status.textContent = bar.value === 100 ? '电脑正在保存…' : '已发送 ' + bar.value + '%';
+    };
+    xhr.onloadend = () => {
+      bar.remove();
+      if (xhr.status === 200 && xhr.response && xhr.response.name) {
+        status.textContent = xhr.response.name === file.name ? '已保存到电脑' : '已另存为 ' + xhr.response.name;
+      } else {
+        row.classList.add('failed');
+        status.textContent = (xhr.response && (xhr.response.detail || xhr.response)) || '未发送成功，请检查连接后重新选择';
+      }
+      done();
+    };
+    xhr.send(file);
+  });
+}
+$('pick').onclick = () => $('picker').click();
+$('picker').onchange = async event => {
+  const files = Array.from(event.target.files);
+  if (!files.length || sending) return;
+  event.target.value = '';
+  sending = $('pick').disabled = true;
+  $('queue').textContent = '';
+  const label = $('pick').querySelector('span');
+  try {
+    for (const [i,file] of files.entries()) {
+      label.textContent = '正在发送 ' + (i+1) + ' / ' + files.length;
+      const row = document.createElement('li');
+      row.className = 'file';
+      row.innerHTML = '<div class="info"><b></b><small></small></div>';
+      row.querySelector('b').textContent = file.name;
+      $('queue').appendChild(row);
+      await upload(file,row);
+    }
+  } finally {
+    sending = false;
+    $('pick').disabled = !connected;
+    label.textContent = '选择文件发送';
+  }
+};
+refresh();
+setInterval(refresh,2200);
+document.addEventListener('visibilitychange',refresh);
+</script>
+</html>

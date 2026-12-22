@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+/apk-build/
+/win/
+*.p12
+*.jks
+*.keystore
+*.key
+password.txt
+local.properties
+.env
+.env.*
